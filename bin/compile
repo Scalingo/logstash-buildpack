@@ -157,13 +157,13 @@ cmn::task::finish
 
 # -----------------------------------------------------------------------------
 
-cmn::step::start "Building Environment"
+cmn::step::start "Building environment"
 
 export PATH="${build_dir:?}/bin:${PATH}"
 
 # -----------------------------------------------------------------------------
 
-cmn::step::start "Installing Plugins"
+cmn::step::start "Installing plugins"
 # Make sure LOGSTASH_PLUGINS is defined:
 plugins="${LOGSTASH_PLUGINS:-""}"
 
@@ -199,12 +199,5 @@ for plugin in ${plugins}; do
 done
 
 # -----------------------------------------------------------------------------
-
-cmn::step::start "Cleaning up"
-
-cmn::task::start "Removing temporary files"
-rm --recursive --force "${tmp_dir:?}" >/dev/null 2>&1 || true
-cmn::task::finish
-
 
 cmn::main::finish
