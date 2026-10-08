@@ -9,44 +9,69 @@ cmn::main::start "${0}" "${1}" "${2}" "${3}"
 
 # -----------------------------------------------------------------------------
 
-# shellcheck source=VERSIONS
-source "${buildpack_dir:?}/VERSIONS"
-version="${LOGSTASH_VERSION:-"${LOGSTASH_DEFAULT_VERSION}"}"
+# Inventory file:
+inventory="${buildpack_dir:?}/INVENTORY.tsv"
 
-archive="logstash-${version}.tar.gz"
+# This statement won't fail even if cmn::inventory::get_default were to fail.
+version="${LOGSTASH_VERSION:-$( cmn::inventory::get_default "${inventory}" )}"
 
-file_url="https://artifacts.elastic.co/downloads/logstash/logstash-oss-${version}-linux-x86_64.tar.gz"
+if [[ -z "${version}" ]]; then
+	cmn::main::fail 1 <<- EOM
+		Unable to determine which version of Keycloak to deploy.
+		It seems like there's no default version in the inventory file either,
+		which isn't OK.
 
-# If major version is 6.x, then the URL is a bit different:
-if [[ "${version:0:1}" == "6" ]]; then
-	file_url="https://artifacts.elastic.co/downloads/logstash/logstash-${version}.tar.gz"
+		Please:
+		1. Set KEYCLOAK_VERSION environment variable to the desired value, and
+		   try to redeploy. It should pass.
+		2. Either reach out to our Support Team to let them know about this
+		   situation, or file an issue in the keycloak-buildpack repository
+		   (https://github.com/Scalingo/keycloak-buildpack/issues).
+		Thanks <3
+
+		Aborting for now.	
+	EOM
 fi
 
-hash_url="${file_url}.sha512"
+if ! archive_url="$( cmn::inventory::get_url "${inventory}" "${version}" )"
+then
+	cmn::main::fail 1 <<- EOM
+		Unable to retrieve download URL for version ${version}".
+		It seems like there's an issue with the buildpack inventory file.
 
-cache_file="${cache_dir:?}/${archive}"
-hash_file="${tmp_dir:?}/${archive}.sha512"
+		Please either reach out to our Support Team to let them know about this
+		situation, or file an issue in the logstash-buildpack repository
+		(https://github.com/Scalingo/logstash-buildpack/issues)
+		Thanks <3
 
+		Aborting for now.
+	EOM
+fi
+
+if ! archive_checksum="$( cmn::inventory::get_checksum "${inventory}" "${version}" )"
+then
+	cmn::main::fail 1 <<- EOM
+		Unable to retrieve checksum for version ${version}".
+		It seems like there's an issue with the buildpack inventory file.
+
+		Please either reach out to our Support Team to let them know about this
+		situation, or file an issue in the logstash-buildpack repository
+		(https://github.com/Scalingo/logstash-buildpack/issues)
+		Thanks <3
+
+		Aborting for now.
+	EOM
+fi
+
+cache_file="${cache_dir:?}/logstash-${version}.tar.gz"
+logstash_dir="${build_dir:?}/logstash"
 build_log="${tmp_dir:?}/build.log"
+
+cmn::output::info "Deploying Logstash ${version}"
 
 # -----------------------------------------------------------------------------
 
-cmn::step::start "Installing Logstash ${version}"
-
-# We always check archive validity using a freshly downloaded checksum to
-# detect/prevent immutability issues (i.e. cases where upstream replaces the
-# archive at the same URL/same version number)
-# So let's download the checksum:
-cmn::task::start "Downloading checksum"
-
-# shellcheck disable=2310
-if ! cmn::file::download "${hash_url}" "${hash_file}"; then
-	cmn::main::fail "${?}" <<-EOM
-		Unable to download checksum file.
-		Aborting.
-	EOM
-fi
-cmn::task::finish
+cmn::step::start "Installing Logstash"
 
 if [[ ! -f "${cache_file}" ]]; then
 	# The archive doesn't exist in the cache.
@@ -59,9 +84,8 @@ if [[ ! -f "${cache_file}" ]]; then
 
 	# Download appropriate version:
 	cmn::task::start "Downloading archive"
-	# shellcheck disable=SC2310
-	if ! cmn::file::download "${file_url}" "${cache_file}"; then
-		cmn::main::fail "${?}" <<-EOM
+	if ! cmn::file::download "${archive_url}" "${cache_file}"; then
+		cmn::main::fail 2 <<-EOM
 			Unable to download Logstash archive.
 			Aborting.
 		EOM
@@ -78,8 +102,7 @@ fi
 # We always check the archive validity to prevent cache corruption and other
 # issues.
 cmn::task::start "Checking archive validity"
-# shellcheck disable=SC2310
-if ! cmn::file::validate_checksum "${cache_file}" "${hash_file}"; then
+if ! cmn::file::validate_checksum "${cache_file}" "${archive_checksum}"; then
 	# File in cache does not seem valid,
 	# remove it so a future run can be successful
 	rm --force "${cache_file}"
@@ -90,20 +113,16 @@ if ! cmn::file::validate_checksum "${cache_file}" "${hash_file}"; then
 
 		Here are the most common causes:
 
-		- The archive file in the cache is corrupt. This can unfortunately
-		  happen, but has no strong consequences. Triggering a new deployment
-		  should fix the issue.
-
-		- A networking issue occurred, causing the downloaded checksum file to
+		- A networking issue occurred, causing the downloaded file to
 		  be incomplete or corrupt. Triggering a new deployment should force
-		  the platform to download the archive and the checksum again, and the
-		  deployment should pass.
+		  the platform to download the archive again, and the deployment should
+		  pass.
 
-		- Upstream replaced the archive and its checksum, resulting in the same
-		  version number having a different checksum. This could mean a
-		  malicious threat tampered the source archive and its checksum. Please
-		  check upstream for a potential explanation and make sure it's still 
-		  trustable.
+		- Upstream replaced the archive and its checksum, resulting in the
+		  same version number having a different checksum. This could mean a
+		  malicious threat tampered the source archive and its checksum.
+		  Please check upstream for a potential explanation and make sure it's
+		  still trustable.
 
 		In all cases, the cached archive has been removed to force a new
 		download during the next deployment attempt.
@@ -116,8 +135,11 @@ cmn::task::finish
 # From this point we have a valid file in cache.
 
 cmn::task::start "Extracting"
-tar --extract --file="${cache_file}" --directory="${build_dir:?}"
+mkdir --parents "${logstash_dir}"
+tar --extract --file="${cache_file}" --directory="${logstash_dir}"
 cmn::task::finish
+
+# -----------------------------------------------------------------------------
 
 cmn::task::start "Configuring"
 # Users can provide their own configuration files in the `config` directory.
@@ -159,7 +181,8 @@ cmn::task::finish
 
 cmn::step::start "Building environment"
 
-export PATH="${build_dir:?}/bin:${PATH}"
+PATH="${logstash_dir}/bin:${PATH}"
+export PATH
 
 # -----------------------------------------------------------------------------
 
@@ -182,9 +205,10 @@ for plugin in ${plugins}; do
 		cmn::task::start "Installing plugin ${plugin}"
 
 		if ! logstash-plugin install "${plugin}" > "${build_log}" 2>&1; then
+			err="${?}"
 			cmn::task::fail
 			cmn::output::err < "${build_log}"
-			cmn::main::fail 3 <<-EOM
+			cmn::main::fail "${err}" <<-EOM
 				Unable to install plugin: ${plugin}.
 				Aborting.
 			EOM
