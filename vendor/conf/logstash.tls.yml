@@ -1,0 +1,5 @@
+
+api.ssl.enabled: true
+api.ssl.supported_protocols: [TLSv1.2, TLSv1.3]
+api.ssl.keystore.path: ${LOGSTASH_API_SSL_KEYSTORE_PATH}
+api.ssl.keystore.password: ${LOGSTASH_API_SSL_KEYSTORE_PASSWORD}

@@ -1,3 +1,0 @@
-#!/usr/bin/env bash
-
-LOGSTASH_DEFAULT_VERSION="9.4.2"

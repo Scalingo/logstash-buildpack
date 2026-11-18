@@ -17,19 +17,19 @@ version="${LOGSTASH_VERSION:-$( cmn::inventory::get_default "${inventory}" )}"
 
 if [[ -z "${version}" ]]; then
 	cmn::main::fail 1 <<- EOM
-		Unable to determine which version of Keycloak to deploy.
+		Unable to determine which version of Logstash to deploy.
 		It seems like there's no default version in the inventory file either,
 		which isn't OK.
 
 		Please:
-		1. Set KEYCLOAK_VERSION environment variable to the desired value, and
+		1. Set LOGSTASH_VERSION environment variable to the desired value, and
 		   try to redeploy. It should pass.
 		2. Either reach out to our Support Team to let them know about this
-		   situation, or file an issue in the keycloak-buildpack repository
-		   (https://github.com/Scalingo/keycloak-buildpack/issues).
+		   situation, or file an issue in the buildpack repository:
+		   https://github.com/Scalingo/logstash-buildpack/issues
 		Thanks <3
 
-		Aborting for now.	
+		Aborting for now.
 	EOM
 fi
 
@@ -40,8 +40,8 @@ then
 		It seems like there's an issue with the buildpack inventory file.
 
 		Please either reach out to our Support Team to let them know about this
-		situation, or file an issue in the logstash-buildpack repository
-		(https://github.com/Scalingo/logstash-buildpack/issues)
+		situation, or file an issue in the buildpack repository:
+		https://github.com/Scalingo/logstash-buildpack/issues
 		Thanks <3
 
 		Aborting for now.
@@ -55,8 +55,8 @@ then
 		It seems like there's an issue with the buildpack inventory file.
 
 		Please either reach out to our Support Team to let them know about this
-		situation, or file an issue in the logstash-buildpack repository
-		(https://github.com/Scalingo/logstash-buildpack/issues)
+		situation, or file an issue in the buildpack repository:
+		https://github.com/Scalingo/logstash-buildpack/issues
 		Thanks <3
 
 		Aborting for now.
@@ -68,6 +68,12 @@ logstash_dir="${build_dir:?}/logstash"
 build_log="${tmp_dir:?}/build.log"
 
 cmn::output::info "Deploying Logstash ${version}"
+
+# -----------------------------------------------------------------------------
+
+cmn::step::start "Installing prerequisites"
+
+mkdir --parents -- "${build_dir:?}/.profile.d"
 
 # -----------------------------------------------------------------------------
 
@@ -85,7 +91,7 @@ if [[ ! -f "${cache_file}" ]]; then
 	# Download appropriate version:
 	cmn::task::start "Downloading archive"
 	if ! cmn::file::download "${archive_url}" "${cache_file}"; then
-		cmn::main::fail 2 <<-EOM
+		cmn::main::fail 2 <<- EOM
 			Unable to download Logstash archive.
 			Aborting.
 		EOM
@@ -107,7 +113,7 @@ if ! cmn::file::validate_checksum "${cache_file}" "${archive_checksum}"; then
 	# remove it so a future run can be successful
 	rm --force "${cache_file}"
 
-	cmn::main::fail 2 <<-EOM
+	cmn::main::fail 2 <<- EOM
 		The checksum for the archive file in the cache doesn't match what's
 		expected.
 
@@ -136,80 +142,100 @@ cmn::task::finish
 
 cmn::task::start "Extracting"
 mkdir --parents "${logstash_dir}"
-tar --extract --file="${cache_file}" --directory="${logstash_dir}"
+# We use `--skip-old-files` so we don't overwrite user's provided config files
+tar --extract --file="${cache_file}" --directory="${logstash_dir}" \
+	--strip-components=1 \
+	--skip-old-files
 cmn::task::finish
 
 # -----------------------------------------------------------------------------
 
-cmn::task::start "Configuring"
-# Users can provide their own configuration files in the `config` directory.
-# But we also want to bring our defaults!
-# Simply copying our files in the `config` directory could overwrite the
-# user-provided config, and that's not what we want.
-# Consequently, user-provided files must first be put aside, so we can copy
-# ours.
-# The user-provided files are then copied back, which makes sure user-provided
-# config takes precedence over our defaults.
+cmn::step::start "Setting up"
+#
+# Logstash configuration ends up in `/app/logstash/config/logstash.yml`
+# This file uses environment variables for settings users are allowed to tweak.
+#
+# This file is assembled at runtime from several fragments, which allows to
+# enable some more settings when necessary.
+# This also means that environment changes only require a reboot.
+#
+# Pipeline configurations are stored in `/app/logstash/config/pipelines.yml`
+# Pipeline definitions are stored in `/app/logstash/pipelines/*.conf`
 
-# Put user-provided config aside:
-if [[ -d "${build_dir:?}/config" ]]; then
-	mv "${build_dir:?}/config" "${build_dir:?}/user_config"
+# JVM options are stored in `/app/logstash/config/jvm.options`
+# Log4j2 configuration is defined in `/app/logstash/config/log4j2.properties`
+# We'll use user's provided ones, if any.
+#
+
+# Remove useless files from config
+# Don't exit if one of these fails
+rm --force "${logstash_dir}/config/logstash-sample.conf" || true
+rm --force "${logstash_dir}/config/startup.options" || true
+
+cmn::task::start "Copying configuration fragments"
+for _conf in \
+	"${buildpack_dir:?}/vendor/conf/logstash.base.yml" \
+	"${buildpack_dir:?}/vendor/conf/logstash.tls.yml" \
+	"${buildpack_dir:?}/vendor/conf/logstash.auth.basic.yml"
+do
+	cp -- "${_conf}" "${logstash_dir}/config/" 2> /dev/null
+done
+cmn::task::finish
+
+# Logstash 8.19 doesn't support the 'pipeline.recoverable' setting
+# Remove it from the fragment:
+if [[ "${version}" == 8.19.* ]]; then
+	sed --in-place \
+		'/^[[:space:]]*recoverable:/d; /^[[:space:]]*pipeline\.recoverable:/d' \
+		"${logstash_dir}/config/logstash.base.yml"
 fi
 
-# Copy default config:
-mv "${build_dir:?}/logstash-${version}/"* "${build_dir:?}/"
-rmdir "${build_dir:?}/logstash-${version}" 2>/dev/null || true
-
-# Remove useless files from default config (they are empty)
-# This allows users to provide their own if necessary.
-# Don't exit if one of these fails:
-rm --force "${build_dir:?}/config/logstash-sample.conf" || true
-rm --force "${build_dir:?}/config/logstash.yml" || true
-rm --force "${build_dir:?}/config/pipelines.yml" || true
-rm --force "${build_dir:?}/config/startup.options" || true
-
-# Put user-provided config back in place:
-if [[ -d "${build_dir:?}/user_config" ]]; then
-	mv "${build_dir:?}/user_config/"* "${build_dir:?}/config/"
-
-	# Don't exit if this fails:
-	rmdir "${build_dir:?}/user_config" 2>/dev/null || true
-fi
+cmn::task::start "Copying profile.d scripts"
+_script="${buildpack_dir:?}/vendor/profile.d/060-logstash.sh"
+cp -- "${_script}" "${build_dir:?}/.profile.d/" 2> /dev/null
 cmn::task::finish
 
 # -----------------------------------------------------------------------------
 
 cmn::step::start "Building environment"
 
-PATH="${logstash_dir}/bin:${PATH}"
+LOGSTASH_HOME="${logstash_dir}"
+export LOGSTASH_HOME
+
+LS_SETTINGS_DIR="${logstash_dir}/config"
+export LS_SETTINGS_DIR
+
+PATH="${PATH:+${PATH}:}${logstash_dir}/bin"
 export PATH
 
 # -----------------------------------------------------------------------------
 
 cmn::step::start "Installing plugins"
-# Make sure LOGSTASH_PLUGINS is defined:
-plugins="${LOGSTASH_PLUGINS:-""}"
 
-# Replace ',' with ' ':
-plugins="${plugins//,/ }"
+# Create an array of plugins from LOGSTASH_PLUGINS:
+IFS=',' read -r -a plugins <<< "${LOGSTASH_PLUGINS:-""}"
 
 # Make sure "logstash-output-opensearch" is installed:
-plugins="logstash-output-opensearch ${plugins}"
+plugins+=(
+	"logstash-output-opensearch"
+)
 
 # Array containing already installed plugins:
 seen_plugins=()
 
-# (! Don't quote $plugins)
-for plugin in ${plugins}; do
+for plugin in "${plugins[@]}"; do
 	if [[ ! "${seen_plugins[*]}" =~ ${plugin} ]]; then
 		cmn::task::start "Installing plugin ${plugin}"
 
-		if ! logstash-plugin install "${plugin}" > "${build_log}" 2>&1; then
-			err="${?}"
+		# logstash-plugin install requires a lot of RAM
+		# Allow it to use 2GB:
+		if ! LS_JAVA_OPTS="${LS_JAVA_OPTS:+${LS_JAVA_OPTS} }-Xmx2g" \
+			logstash-plugin install "${plugin}" > "${build_log}" 2>&1
+		then
 			cmn::task::fail
 			cmn::output::err < "${build_log}"
-			cmn::main::fail "${err}" <<-EOM
-				Unable to install plugin: ${plugin}.
+			cmn::main::fail 3 <<- EOM
+				Unable to install plugin ${plugin}.
 				Aborting.
 			EOM
 		fi

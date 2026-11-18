@@ -1,0 +1,257 @@
+# --- Node identity
+node.name: ${CONTAINER:node}
+
+# --- Paths
+path.data: ${LOGSTASH_HOME}/data
+path.config: ${LOGSTASH_HOME}/pipelines/*.conf
+
+# --- Logging
+log.level: ${LOGSTASH_LOG_LEVEL:info}
+log.format: ${LOGSTASH_LOG_FORMAT:plain}
+log.format.json.fix_duplicate_message_fields: true
+
+# --- API
+api.enabled: ${LOGSTASH_API_ENABLED:false}
+api.environment: ${LOGSTASH_API_ENVIRONMENT:production}
+api.http.host: ${LOGSTASH_API_HTTP_HOST:127.0.0.1}
+api.http.port: ${LOGSTASH_API_HTTP_PORT:9600}
+
+# More settings in logstash.tls.yml
+
+api.auth.type: ${LOGSTASH_API_AUTH_TYPE:none}
+# More settings in logstash.auth.basic.yml
+
+# --- Defaults for all pipelines
+pipeline:
+  ecs_compatibility: v8
+  ordered: auto
+  separate_logs: false
+  buffer:
+    type: heap
+  # Defaults to the number of host's CPU cores
+  # workers:
+  batch:
+    # In milliseconds
+    delay: 50
+    size: 125
+  # Force Logstash to exit during shutdown even if there are still inflight
+  # events in memory. By default, logstash will refuse to quit until all
+  # received events have been pushed to the outputs.
+  #
+  # WARNING: Enabling this can lead to data loss during shutdown
+  #
+  unsafe_shutdown: false
+  recoverable: false
+
+# --- Configuration
+config.test_and_exit: false
+config.reload.automatic: false
+
+# --- Misc
+allow_superuser: false
+
+# Requires `config.reload.automatic`. Pipeline cannot include non-reloadable plugins.
+# Accepts one of the following values:
+# - `false` (default): never recover after observing crash
+# - `auto`: recover if-and-only-if `queue.type` is set to `persisted`
+# - `true`: always recover after observing crash (WARNING: risk of data loss)
+#
+# pipeline.recoverable: false
+#
+# Whether to automatically reload pipelines when SSL certificate or key files
+# referenced by pipeline configurations change on disk.
+# Requires `config.reload.automatic: true` (or Centralized Pipeline Management).
+# When enabled, Logstash watches referenced SSL files and triggers a pipeline
+# reload on change, which may increase inotify watch usage.
+#
+# ssl.reload.automatic: false
+#
+# Show fully compiled configuration as debug log message
+# NOTE: --log.level must be 'debug'
+#
+# config.debug: false
+#
+# When enabled, process escaped characters such as \n and \" in strings in the
+# pipeline configuration files.
+#
+# config.support_escapes: false
+
+# The ID of the pipeline.
+#
+# pipeline.id: main
+#
+# Set the number of workers that will, in parallel, execute the filters+outputs
+# stage of the pipeline.
+#
+# This defaults to the number of the host's CPU cores.
+#
+# pipeline.workers: 2
+#
+# Controls when output batches are split into smaller chunks. When the event count of a batch
+# increases by this multiplication factor by the end of the pipeline's filter section, it is
+# chunked based on the value of `pipeline.batch.size`. For example: a batch size of 50 that grows
+# to over 50,000 events (1000x50=50,000) will be sent to outputs 50 events at a time instead of a
+# single enormous batch. Useful when batch size grows unpredictably due to filter plugins such
+# as split or clone.
+# Default is 1000 (effectively disabled). Set to a lower value to enable chunking.
+#
+# pipeline.batch.output_chunking.growth_threshold_factor: 1000
+#
+# Set the pipeline's batch metrics reporting mode. It can be "disabled" to disable it.
+# "minimal" to collect only 1% of the batches metrics, "full" to collect all batches.
+# Default is "minimal".
+#
+# pipeline.batch.metrics.sampling_mode: "minimal"
+#
+#
+# ------------ Queuing Settings --------------
+#
+# Internal queuing model, "memory" for legacy in-memory based queuing and
+# "persisted" for disk-based acked queueing. Defaults is memory
+#
+# queue.type: memory
+#
+# If `queue.type: persisted`, the directory path where the pipeline data files will be stored.
+# Each pipeline will group its PQ files in a subdirectory matching its `pipeline.id`.
+# Default is path.data/queue.
+#
+# path.queue:
+#
+# If using queue.type: persisted, the page data files size. The queue data consists of
+# append-only data files separated into pages. Default is 64mb
+#
+# queue.page_capacity: 64mb
+#
+# If using queue.type: persisted, the maximum number of unread events in the queue.
+# Default is 0 (unlimited)
+#
+# queue.max_events: 0
+#
+# If using queue.type: persisted, the total capacity of the queue in number of bytes.
+# If you would like more unacked events to be buffered in Logstash, you can increase the
+# capacity using this setting. Please make sure your disk drive has capacity greater than
+# the size specified here. If both max_bytes and max_events are specified, Logstash will pick
+# whichever criteria is reached first
+# Default is 1024mb or 1gb
+#
+# queue.max_bytes: 1024mb
+#
+# If using queue.type: persisted, the maximum number of acked events before forcing a checkpoint
+# Default is 1024, 0 for unlimited
+#
+# queue.checkpoint.acks: 1024
+#
+# If using queue.type: persisted, the maximum number of written events before forcing a checkpoint
+# Default is 1024, 0 for unlimited
+#
+# queue.checkpoint.writes: 1024
+#
+# If using queue.type: persisted, the compression goal. Valid values are `none`, `speed`, `balanced`, and `size`.
+# The default `none` is able to decompress previously-written events, even if they were compressed.
+#
+# queue.compression: none
+#
+# ------------ Dead-Letter Queue Settings --------------
+# Flag to turn on dead-letter queue.
+#
+# dead_letter_queue.enable: false
+
+# If using dead_letter_queue.enable: true, the maximum size of each dead letter queue. Entries
+# will be dropped if they would increase the size of the dead letter queue beyond this setting.
+# Default is 1024mb
+# dead_letter_queue.max_bytes: 1024mb
+
+# If using dead_letter_queue.enable: true, the interval in milliseconds where if no further events eligible for the DLQ
+# have been created, a dead letter queue file will be written. A low value here will mean that more, smaller, queue files
+# may be written, while a larger value will introduce more latency between items being "written" to the dead letter queue, and
+# being available to be read by the dead_letter_queue input when items are written infrequently.
+# Default is 5000.
+#
+# dead_letter_queue.flush_interval: 5000
+
+# If using dead_letter_queue.enable: true, the interval in milliseconds that the DLQ scheduler checks for stale segments
+# to be flushed. A smaller value ensures faster segment rotation at the cost of CPU with more frequent scheduler runs.
+# A larger value reduces scheduler overhead but may delay segment sealing.
+# Minimum value is 1000 and cannot be greater than dead_letter_queue.flush_interval. 
+# Default is 1000.
+#
+# dead_letter_queue.flush_check_interval: 1000
+
+# If using dead_letter_queue.enable: true, controls which entries should be dropped to avoid exceeding the size limit.
+# Set the value to `drop_newer` (default) to stop accepting new events that would push the DLQ size over the limit.
+# Set the value to `drop_older` to remove queue pages containing the oldest events to make space for new ones.
+#
+# dead_letter_queue.storage_policy: drop_newer
+
+# If using dead_letter_queue.enable: true, the interval that events have to be considered valid. After the interval has
+# expired the events could be automatically deleted from the DLQ.
+# The interval could be expressed in days, hours, minutes or seconds, using as postfix notation like 5d,
+# to represent a five days interval.
+# The available units are respectively d, h, m, s for day, hours, minutes and seconds.
+# If not specified then the DLQ doesn't use any age policy for cleaning events.
+#
+# dead_letter_queue.retain.age: 1d
+
+# If using dead_letter_queue.enable: true, the directory path where the data files will be stored.
+# Default is path.data/dead_letter_queue
+#
+# path.dead_letter_queue:
+#
+# ------------ OpenTelemetry Metrics Settings --------------
+# Export Logstash metrics to an OpenTelemetry-compatible backend via OTLP.
+# This allows you to send Logstash metrics to any OTLP-compatible collector
+# or monitoring platform (e.g., Prometheus via OTLP receiver, Elastic, Grafana Cloud).
+#
+# System properties take precedence over logstash.yml settings.
+# Use -D<property>=<value> to set system properties (e.g., -Dotel.service.name=my-logstash).
+#
+# Enable OpenTelemetry metrics export (default: false)
+#
+# otel.metrics.enabled: false
+#
+# OTLP metrics endpoint URL (default: "http://localhost:4317").
+# For gRPC, typically port 4317. For HTTP, typically port 4318.
+# System property: otel.exporter.otlp.endpoint
+#
+# otel.exporter.otlp.endpoint: "http://localhost:4317"
+#
+# Export interval with time unit, e.g., "10s", "1m" (default: "10s")
+# System property: otel.metric.export.interval
+#
+# otel.metric.export.interval: "10s"
+#
+# Protocol to use for OTLP export: "grpc" (default) or "http"
+# System property: otel.exporter.otlp.protocol
+#
+# otel.exporter.otlp.protocol: "grpc"
+#
+# HTTP headers as comma-separated key=value pairs to include in every OTLP request.
+# Examples: "Authorization=ApiKey xxx" or "Authorization=Bearer xxx,X-Custom=foo"
+# System property: otel.exporter.otlp.headers
+#
+# otel.exporter.otlp.headers:
+#
+# Additional resource attributes as comma-separated key=value pairs.
+# These are attached to all exported metrics to identify this Logstash instance.
+# Example: "environment=production,cluster=us-west,team=platform"
+# System property: otel.resource.attributes
+#
+# otel.resource.attributes:
+#
+# Service name for metrics (default: "logstash").
+# System property: otel.service.name
+#
+# otel.service.name: "logstash"
+#
+# Path to a PEM-encoded trusted CA certificate for verifying the OTLP endpoint's TLS certificate.
+# Required when the endpoint uses a self-signed or private CA certificate.
+# System property: otel.exporter.otlp.certificate
+#
+# otel.exporter.otlp.certificate:
+#
+# Paths to a PEM-encoded client private key and certificate for mutual TLS (mTLS).
+# Both must be set together. System properties: otel.exporter.otlp.client.key
+# and otel.exporter.otlp.client.certificate
+#
+# otel.exporter.otlp.client.key:
+# otel.exporter.otlp.client.certificate:

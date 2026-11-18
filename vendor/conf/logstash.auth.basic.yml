@@ -1,0 +1,4 @@
+
+api.auth.basic.username: ${LOGSTASH_API_AUTH_BASIC_USERNAME}
+api.auth.basic.password: ${LOGSTASH_API_AUTH_BASIC_PASSWORD}
+api.auth.basic.password_policy.mode: ${LOGSTASH_API_AUTH_BASIC_POLICY:ERROR}
