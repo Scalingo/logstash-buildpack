@@ -142,10 +142,12 @@ cmn::task::finish
 
 cmn::task::start "Extracting"
 mkdir --parents "${logstash_dir}"
-# We use `--skip-old-files` so we don't overwrite user's provided config files
+# We really don't want to override a user-provided logstash.yml, or
+# pipelines.yml file, hence using `--exlude`.
 tar --extract --file="${cache_file}" --directory="${logstash_dir}" \
 	--strip-components=1 \
-	--skip-old-files
+	--exclude='*/logstash.yml' \
+	--exclude='*/pipelines.yml'
 cmn::task::finish
 
 # -----------------------------------------------------------------------------
