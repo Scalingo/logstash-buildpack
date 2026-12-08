@@ -18,8 +18,8 @@ version="${LOGSTASH_VERSION:-$( cmn::inventory::get_default "${inventory}" )}"
 if [[ -z "${version}" ]]; then
 	cmn::main::fail 1 <<- EOM
 		Unable to determine which version of Logstash to deploy.
-		It seems like there's no default version in the inventory file either,
-		which isn't OK.
+		No version was specified, and no default version is set in the
+		inventory file.
 
 		Please:
 		1. Set LOGSTASH_VERSION environment variable to the desired value, and
@@ -130,8 +130,8 @@ if ! cmn::file::validate_checksum "${cache_file}" "${archive_checksum}"; then
 		  Please check upstream for a potential explanation and make sure it's
 		  still trustable.
 
-		In all cases, the cached archive has been removed to force a new
-		download during the next deployment attempt.
+		The cached archive has been removed. Please trigger a new deployment to
+		download a fresh copy.
 
 		Aborting.
 	EOM
@@ -176,9 +176,9 @@ rm --force "${logstash_dir}/config/startup.options" || true
 
 cmn::task::start "Copying configuration fragments"
 for _conf in \
-	"${buildpack_dir:?}/vendor/conf/logstash.base.yml" \
-	"${buildpack_dir:?}/vendor/conf/logstash.tls.yml" \
-	"${buildpack_dir:?}/vendor/conf/logstash.auth.basic.yml"
+	"${buildpack_dir:?}/resources/conf/logstash.base.yml" \
+	"${buildpack_dir:?}/resources/conf/logstash.tls.yml" \
+	"${buildpack_dir:?}/resources/conf/logstash.auth.basic.yml"
 do
 	cp -- "${_conf}" "${logstash_dir}/config/" 2> /dev/null
 done
@@ -193,7 +193,7 @@ if [[ "${version}" == 8.19.* ]]; then
 fi
 
 cmn::task::start "Copying profile.d scripts"
-_script="${buildpack_dir:?}/vendor/profile.d/060-logstash.sh"
+_script="${buildpack_dir:?}/resources/profile.d/060-logstash.sh"
 cp -- "${_script}" "${build_dir:?}/.profile.d/" 2> /dev/null
 cmn::task::finish
 
