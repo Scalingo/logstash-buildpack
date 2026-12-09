@@ -3,6 +3,12 @@
 Deploy [Logstash] on Scalingo using this buildpack.
 
 
+## Documentation
+
+See the official tutorial:
+👉 https://doc.scalingo.com/tutorials/logstash
+
+
 ## Default Supported Version
 
 The default Logstash version deployed by this buildpack is specified in the
