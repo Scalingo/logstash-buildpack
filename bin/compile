@@ -244,6 +244,8 @@ for plugin in "${plugins[@]}"; do
 
 		seen_plugins+=("${plugin}")
 
+		cmn::task::finish
+
 	# else the plugin is already installed.
 	fi
 done
@@ -259,7 +261,7 @@ IFS='.' read -r major minor patch <<< "${version}"
 
 # Only apply patch if version is >= 9.4.0
 if (( major > 9 || (major == 9 && minor >= 4) )); then
-	cmn::step::start "Patching logstash-output-opensearch plugin"
+	cmn::task::start "Patching logstash-output-opensearch plugin"
 
 	for plugin_dir in \
 		"${build_dir:?}/logstash/vendor/bundle/jruby/*/gems/logstash-output-opensearch-*/"
@@ -285,10 +287,8 @@ if (( major > 9 || (major == 9 && minor >= 4) )); then
 		fi
 	done
 
-	cmn::step::finish
+	cmn::task::finish
 fi
-
-cmn::task::finish
 
 # -----------------------------------------------------------------------------
 
