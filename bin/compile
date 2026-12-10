@@ -256,8 +256,9 @@ done
 # Patch logstash-output-opensearch so that it works with Logstash >= 9.4.0
 # See https://github.com/opensearch-project/logstash-output-opensearch/issues/288
 
-# Split Logstash version in major minor patch
-IFS='.' read -r major minor patch <<< "${version}"
+# Split Logstash version in major minor _
+# patch being unused, using '_' as variable name to make ShellCheck happy.
+IFS='.' read -r major minor _ <<< "${version}"
 
 # Only apply patch if version is >= 9.4.0
 if (( major > 9 || (major == 9 && minor >= 4) )); then
