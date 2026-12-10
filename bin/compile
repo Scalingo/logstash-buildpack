@@ -244,11 +244,51 @@ for plugin in "${plugins[@]}"; do
 
 		seen_plugins+=("${plugin}")
 
-		cmn::task::finish
-
 	# else the plugin is already installed.
 	fi
 done
+
+# -----------------------------------------------------------------------------
+# TEMPORARY
+# Logstash >= 9.4.0 ONLY
+# Patch logstash-output-opensearch so that it works with Logstash >= 9.4.0
+# See https://github.com/opensearch-project/logstash-output-opensearch/issues/288
+
+# Split Logstash version in major minor patch
+IFS='.' read -r major minor patch <<< "${version}"
+
+# Only apply patch if version is >= 9.4.0
+if (( major > 9 || (major == 9 && minor >= 4) )); then
+	cmn::step::start "Patching logstash-output-opensearch plugin"
+
+	for plugin_dir in \
+		"${build_dir:?}/logstash/vendor/bundle/jruby/*/gems/logstash-output-opensearch-*/"
+	do
+		file="${plugin_dir}lib/logstash/outputs/opensearch/template_manager.rb"
+
+		if [[ -f "${file}" ]]; then
+			if grep --fixed-strings --quiet "File.exists?" "${file}"; then
+				# Apply the patch relative to the plugin's root directory,
+				# Strip the a/ and b/ prefixes from the patch paths,
+				# Prevent accidentally reversing an already applied patch,
+				# Prevent interactive prompts during automated builds,
+				# Require an exact match of the surrounding context, while still allowing
+				#   line-number offsets.
+				patch \
+					--directory="${plugin_dir}" \
+					--strip=1 \
+					--forward \
+					--batch \
+					--fuzz=0 \
+					< "${buildpack_dir:?}/resources/logstash-output-opensearch-288.patch"
+			fi
+		fi
+	done
+
+	cmn::step::finish
+fi
+
+cmn::task::finish
 
 # -----------------------------------------------------------------------------
 
