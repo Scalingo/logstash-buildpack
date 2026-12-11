@@ -1,4 +1,11 @@
 Version	URL	Checksum	Default?
-9.5.6	https://artifacts.elastic.co/downloads/logstash/logstash-9.5.6-linux-x86_64.tar.gz	sha512:52023115407a18a034ba9f41ec57f5234948d1d0258942278f5a3e8b29e8c2a1f495d32b9a77678d11ef70d93c6ca580f91083d4d49718cc9f93e657cb8f0513	default
+9.6.0	https://artifacts.elastic.co/downloads/logstash/logstash-9.6.0-linux-x86_64.tar.gz	sha256:417e12d651ab9651c3dad025c492466b834434feb93af5bccb580640fbafd977	
+9.5.7	https://artifacts.elastic.co/downloads/logstash/logstash-9.5.7-linux-x86_64.tar.gz	sha256:b1aba3df6d8180a337c2407a9f780b08754e91435424e0d5b8a57a15fbc2381c	default
+9.5.6	https://artifacts.elastic.co/downloads/logstash/logstash-9.5.6-linux-x86_64.tar.gz	sha512:52023115407a18a034ba9f41ec57f5234948d1d0258942278f5a3e8b29e8c2a1f495d32b9a77678d11ef70d93c6ca580f91083d4d49718cc9f93e657cb8f0513	
+9.5.5	https://artifacts.elastic.co/downloads/logstash/logstash-9.5.5-linux-x86_64.tar.gz	sha256:e05c2cf88368d7de6434d691bb45fffb980b3afec1b4b4b1dd7aeebd1b13ed2a	
+9.4.10	https://artifacts.elastic.co/downloads/logstash/logstash-9.4.10-linux-x86_64.tar.gz	sha256:8c725720c30a836f0b56c10845fdb81efa3e14d90eae7738dd1afa903f41566a	
 9.4.9	https://artifacts.elastic.co/downloads/logstash/logstash-9.4.9-linux-x86_64.tar.gz	sha512:5f3347fdc8773fa115b7b36f9a1dc599b8da3d1a56b9f40bc2841aad96e3520adc6b162a288027092e9d8890f0f1b873641f6651ea76fc4fcd26aafb4fff3521	
+9.4.8	https://artifacts.elastic.co/downloads/logstash/logstash-9.4.8-linux-x86_64.tar.gz	sha256:47636a3f2dfb5eb392ef079d88452e9cfbb52548c51451c1a331ff22d516ac33	
+8.19.26	https://artifacts.elastic.co/downloads/logstash/logstash-8.19.26-linux-x86_64.tar.gz	sha256:2f7bcfbc102d8fb0ccb44df85b34db56e73cadeb908045755c7612e981b1bff6	
 8.19.25	https://artifacts.elastic.co/downloads/logstash/logstash-8.19.25-linux-x86_64.tar.gz	sha512:eb9dc6eb61e872dc5e533a7f24a87ad31e04dfcea1e45e04b9bb2094a38e66b690d9da0a60b696879f80d2d0c946c6908391addd5ffd7b2002caca39528c643d	
+8.19.24	https://artifacts.elastic.co/downloads/logstash/logstash-8.19.24-linux-x86_64.tar.gz	sha256:8a848a0d1d4873a1edcf3a83ad68eece752f812f982e0f463e0b94b57250c5f8	
