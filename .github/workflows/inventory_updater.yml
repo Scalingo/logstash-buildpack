@@ -1,0 +1,28 @@
+---
+name: Update buildpack inventory
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Everyday at 1pm
+    - cron: "0 13 * * * "
+
+jobs:
+  update-inventory:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Update inventory
+        uses: Scalingo/actions/update-buildpack-inventory@main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          repository: elastic/logstash
+          download_url: https://artifacts.elastic.co/downloads/logstash/logstash-{version}-linux-x86_64.tar.gz
+          version_series: 8.19 9.4 9.5 9.6
+          default_series: 9.5
+          releases_limit: 3
+          pr_assignees: "${{ vars.AUTO_ASSIGNEES }}"
+          pr_reviewers: "${{ vars.AUTO_REVIEWERS }}"
