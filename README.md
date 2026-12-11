@@ -3,11 +3,16 @@
 Deploy [Logstash] on Scalingo using this buildpack.
 
 
+## Documentation
+
+See the official tutorial:
+👉 https://doc.scalingo.com/tutorials/logstash
+
+
 ## Default Supported Version
 
 The default Logstash version deployed by this buildpack is specified in the
-`LOGSTASH_DEFAULT_VERSION` variable, which can be found in the [`VERSIONS`]
-file.
+[inventory] file of the buildpack.
 
 
 ## Maintenance Status
@@ -29,6 +34,6 @@ whenever feasible, except where immediate action is required due to security
 concerns or external constraints.
 
 
-[`VERSIONS`]: VERSIONS?plain=1#L3
+[inventory]: INVENTORY.tsv
 
 [Logstash]: https://www.elastic.co/logstash

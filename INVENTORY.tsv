@@ -1,0 +1,4 @@
+Version	URL	Checksum	Default?
+9.5.6	https://artifacts.elastic.co/downloads/logstash/logstash-9.5.6-linux-x86_64.tar.gz	sha512:52023115407a18a034ba9f41ec57f5234948d1d0258942278f5a3e8b29e8c2a1f495d32b9a77678d11ef70d93c6ca580f91083d4d49718cc9f93e657cb8f0513	default
+9.4.9	https://artifacts.elastic.co/downloads/logstash/logstash-9.4.9-linux-x86_64.tar.gz	sha512:5f3347fdc8773fa115b7b36f9a1dc599b8da3d1a56b9f40bc2841aad96e3520adc6b162a288027092e9d8890f0f1b873641f6651ea76fc4fcd26aafb4fff3521	
+8.19.25	https://artifacts.elastic.co/downloads/logstash/logstash-8.19.25-linux-x86_64.tar.gz	sha512:eb9dc6eb61e872dc5e533a7f24a87ad31e04dfcea1e45e04b9bb2094a38e66b690d9da0a60b696879f80d2d0c946c6908391addd5ffd7b2002caca39528c643d	

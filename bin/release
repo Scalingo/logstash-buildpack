@@ -3,7 +3,8 @@
 cat << EOF
 ---
 config_vars:
-  PATH: "/app/bin:/usr/local/bin:/usr/bin:/bin"
+  PATH: /app/logstash/bin:/usr/local/bin:/usr/bin:/bin
+  LS_SETTINGS_DIR: /app/logstash/config
 default_process_types:
-  web: /app/bin/logstash --path.config=/app/logstash.conf --path.settings=/app/config
+  web: /app/logstash/bin/logstash
 EOF

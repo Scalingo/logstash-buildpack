@@ -1,0 +1,51 @@
+# --- Node identity
+node.name: ${CONTAINER:node}
+
+# --- Paths
+path.data: ${LOGSTASH_HOME}/data
+path.config: ${LOGSTASH_HOME}/pipelines/*.conf
+
+# --- Logging
+log.level: ${LOGSTASH_LOG_LEVEL:info}
+log.format: ${LOGSTASH_LOG_FORMAT:plain}
+log.format.json.fix_duplicate_message_fields: true
+
+# --- API
+api.enabled: ${LOGSTASH_API_ENABLED:false}
+api.environment: ${LOGSTASH_API_ENVIRONMENT:production}
+api.http.host: ${LOGSTASH_API_HTTP_HOST:127.0.0.1}
+api.http.port: ${LOGSTASH_API_HTTP_PORT:9600}
+
+# More settings in logstash.tls.yml
+
+api.auth.type: ${LOGSTASH_API_AUTH_TYPE:none}
+# More settings in logstash.auth.basic.yml
+
+# --- Defaults for all pipelines
+pipeline:
+  ecs_compatibility: v8
+  ordered: auto
+  separate_logs: false
+  buffer:
+    type: heap
+  # Defaults to the number of host's CPU cores
+  # workers:
+  batch:
+    # In milliseconds
+    delay: 50
+    size: 125
+  # Force Logstash to exit during shutdown even if there are still inflight
+  # events in memory. By default, logstash will refuse to quit until all
+  # received events have been pushed to the outputs.
+  #
+  # WARNING: Enabling this can lead to data loss during shutdown
+  #
+  unsafe_shutdown: false
+  recoverable: false
+
+# --- Configuration
+config.test_and_exit: false
+config.reload.automatic: false
+
+# --- Misc
+allow_superuser: false
